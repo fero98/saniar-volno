@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Žádosti o volno – MadMan Server</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f8;color:#1a1a2e;min-height:100vh}
+.top{background:linear-gradient(135deg,#1F4E79,#2E75B6);color:#fff;padding:16px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.top h1{font-size:20px;font-weight:600}
+.top .sub{font-size:12px;opacity:.75;margin-top:2px}
+.tab-bar{display:flex;gap:0;background:#fff;border-bottom:2px solid #e0e8f0;padding:0 24px}
+.tab{padding:12px 20px;cursor:pointer;font-size:14px;font-weight:500;color:#888;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s}
+.tab.active{color:#1F4E79;border-bottom-color:#1F4E79}
+.tab:hover{color:#1F4E79;background:#f7faff}
+.main{max-width:900px;margin:0 auto;padding:20px 16px}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.1);padding:24px;margin-bottom:20px}
+.card h2{font-size:16px;font-weight:600;color:#1F4E79;margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid #e8f0fe}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group.full{grid-column:1/-1}
+label{font-size:12px;font-weight:600;color:#555;text-transform:uppercase;letter-spacing:.5px}
+input,select,textarea{padding:10px 12px;border:1.5px solid #dde4ee;border-radius:8px;font-size:14px;font-family:inherit;color:#1a1a2e;transition:border-color .2s;background:#fff}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#2E75B6;box-shadow:0 0 0 3px rgba(46,117,182,.1)}
+textarea{resize:vertical;min-height:70px}
+.btn{padding:10px 20px;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;transition:all .2s}
+.btn-primary{background:#1F4E79;color:#fff}
+.btn-primary:hover{background:#163d61}
+.btn-success{background:#2E7D32;color:#fff}
+.btn-success:hover{background:#1b5e20}
+.btn-danger{background:#C62828;color:#fff}
+.btn-danger:hover{background:#8B0000}
+.btn-secondary{background:#f0f4f8;color:#555;border:1px solid #dde}
+.btn-secondary:hover{background:#e0e8f0}
+.warn-box{background:#FFF3CD;border:1.5px solid #FFCA28;border-radius:8px;padding:12px 16px;font-size:13px;color:#7B3F00;margin-top:12px;display:none}
+.warn-box.show{display:flex;align-items:center;gap:8px}
+.warn-icon{font-size:18px}
+.filter-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.filter-bar select,.filter-bar input{font-size:13px;padding:7px 10px}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.badge-pending{background:#FFF3CD;color:#7B3F00}
+.badge-approved{background:#E8F5E9;color:#2E7D32}
+.badge-rejected{background:#FFEBEE;color:#C62828}
+.request-card{border:1px solid #e8f0fe;border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;transition:box-shadow .2s}
+.request-card:hover{box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.request-card.approved{border-left:4px solid #2E7D32}
+.request-card.rejected{border-left:4px solid #C62828}
+.request-card.pending{border-left:4px solid #FFCA28}
+.rc-name{font-weight:700;font-size:14px;min-width:100px}
+.rc-type{font-size:13px;color:#1F4E79;font-weight:600;min-width:80px}
+.rc-dates{font-size:12px;color:#555;min-width:150px}
+.rc-note{font-size:12px;color:#888;flex:1;font-style:italic}
+.rc-actions{display:flex;gap:6px;margin-left:auto}
+.rc-actions button{padding:5px 12px;font-size:12px}
+.week-warn{background:#FFF3CD;border:1px solid #FFCA28;border-radius:6px;padding:6px 10px;font-size:11px;color:#7B3F00;margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:20px}
+.stat{background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);text-align:center}
+.stat-val{font-size:24px;font-weight:700;color:#1F4E79}
+.stat-lbl{font-size:11px;color:#888;margin-top:4px}
+.month-nav{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.month-nav button{padding:6px 14px;font-size:13px}
+.month-nav h3{font-size:16px;font-weight:600;color:#1F4E79;min-width:160px;text-align:center}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:16px}
+.cal-day-hdr{text-align:center;font-size:11px;font-weight:700;color:#888;padding:4px}
+.cal-day{min-height:60px;background:#f8faff;border-radius:6px;padding:4px;border:1px solid #e8f0fe;position:relative}
+.cal-day.other-month{background:#f5f5f5;opacity:.5}
+.cal-day.today{border-color:#2E75B6;background:#EBF3FB}
+.cal-day.weekend{background:#f5f5f5}
+.cal-day-num{font-size:11px;font-weight:600;color:#888;margin-bottom:2px}
+.cal-entry{font-size:9px;font-weight:700;padding:1px 4px;border-radius:3px;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-entry.approved{background:#E8F5E9;color:#2E7D32}
+.cal-entry.pending{background:#FFF3CD;color:#7B3F00}
+.cal-entry.rejected{background:#FFEBEE;color:#C62828;text-decoration:line-through}
+.empty-state{text-align:center;padding:40px;color:#aaa;font-size:14px}
+.section-divider{font-size:12px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:1px;margin:16px 0 8px;padding-bottom:4px;border-bottom:1px solid #eee}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr}.rc-actions{width:100%}.top{padding:12px 16px}}
+@media print{.tab-bar,.btn,.filter-bar,.rc-actions,.top .sub{display:none!important}.card{box-shadow:none;border:1px solid #ddd}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div>
+    <h1>🏖 Žádosti o volno</h1>
+    <div class="sub">MadMan Server · max 2 zaměstnanci na jeden týden</div>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <div class="tab active" onclick="showTab('nova')">✏️ Nová žádost</div>
+  <div class="tab" onclick="showTab('prehled')">📋 Přehled žádostí</div>
+  <div class="tab" onclick="showTab('kalendar')">📅 Kalendář</div>
+</div>
+
+<!-- TAB: NOVÁ ŽÁDOST -->
+<div id="tab-nova" class="main">
+  <div class="card">
+    <h2>Nová žádost o volno</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Zaměstnanec</label>
+        <select id="f-zam">
+          <option value="">-- Vyber zaměstnance --</option>
+          <option>Sosnar</option>
+          <option>Záměčník</option>
+          <option>Cenek</option>
+          <option>Komosný</option>
+          <option>Kusák</option>
+          <option>Máj</option>
+          <option>Levák</option>
+          <option>Buchta</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Typ volna</label>
+        <select id="f-typ">
+          <option value="">-- Vyber typ --</option>
+          <option value="DD">Dovolená dlouhá (DD) – 11,5h</option>
+          <option value="DK">Dovolená krátká (DK) – 8h</option>
+          <option value="DR">DR – 8h</option>
+          <option value="V">Volno (V) – 0h</option>
+          <option value="LP">Lékař (LP) – 0h</option>
+          <option value="ŠK">Školení (ŠK) – 0h</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Datum od</label>
+        <input type="date" id="f-od">
+      </div>
+      <div class="form-group">
+        <label>Datum do</label>
+        <input type="date" id="f-do">
+      </div>
+      <div class="form-group full">
+        <label>Poznámka (nepovinné)</label>
+        <textarea id="f-pozn" placeholder="Důvod, upřesnění..."></textarea>
+      </div>
+    </div>
+
+    <div class="warn-box" id="warn-week">
+      <span class="warn-icon">⚠️</span>
+      <span id="warn-text">V tomto týdnu už mají volno 2 zaměstnanci – překročení limitu!</span>
+    </div>
+
+    <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="submitZadost()">📨 Odeslat žádost</button>
+      <button class="btn btn-secondary" onclick="resetForm()">✕ Zrušit</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: PŘEHLED -->
+<div id="tab-prehled" class="main" style="display:none">
+  <div class="stats" id="stats"></div>
+
+  <div class="card">
+    <h2>Přehled žádostí</h2>
+    <div class="filter-bar">
+      <select id="fil-mes" onchange="renderPrehled()">
+        <option value="">Všechny měsíce</option>
+      </select>
+      <select id="fil-zam" onchange="renderPrehled()">
+        <option value="">Všichni zaměstnanci</option>
+        <option>Sosnar</option><option>Záměčník</option><option>Cenek</option>
+        <option>Komosný</option><option>Kusák</option><option>Máj</option>
+        <option>Levák</option><option>Buchta</option>
+      </select>
+      <select id="fil-stav" onchange="renderPrehled()">
+        <option value="">Všechny stavy</option>
+        <option value="pending">Čekající</option>
+        <option value="approved">Schválené</option>
+        <option value="rejected">Zamítnuté</option>
+      </select>
+      <button class="btn btn-secondary" onclick="window.print()">🖨 Tisk</button>
+    </div>
+    <div id="prehled-list"></div>
+  </div>
+</div>
+
+<!-- TAB: KALENDÁŘ -->
+<div id="tab-kalendar" class="main" style="display:none">
+  <div class="card">
+    <h2>Kalendář volna</h2>
+    <div class="month-nav">
+      <button class="btn btn-secondary" onclick="kalMesic(-1)">◀</button>
+      <h3 id="kal-title"></h3>
+      <button class="btn btn-secondary" onclick="kalMesic(1)">▶</button>
+    </div>
+    <div class="cal-grid" id="kal-grid"></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#555;margin-top:8px">
+      <span><span style="background:#E8F5E9;color:#2E7D32;padding:2px 8px;border-radius:4px;font-weight:700">✓</span> Schváleno</span>
+      <span><span style="background:#FFF3CD;color:#7B3F00;padding:2px 8px;border-radius:4px;font-weight:700">?</span> Čeká</span>
+      <span><span style="background:#FFEBEE;color:#C62828;padding:2px 8px;border-radius:4px;font-weight:700">✗</span> Zamítnuto</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const MESICE = ["Leden","Únor","Březen","Duben","Květen","Červen","Červenec","Srpen","Září","Říjen","Listopad","Prosinec"];
+const DNY = ["Po","Út","St","Čt","Pá","So","Ne"];
+
+let zadosti = JSON.parse(localStorage.getItem('zadosti_volno') || '[]');
+let kalRok = new Date().getFullYear();
+let kalMes = new Date().getMonth();
+
+function save(){localStorage.setItem('zadosti_volno', JSON.stringify(zadosti))}
+
+function showTab(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>{
+    el.classList.toggle('active', ['nova','prehled','kalendar'][i]===t)
+  });
+  document.getElementById('tab-nova').style.display = t==='nova'?'':'none';
+  document.getElementById('tab-prehled').style.display = t==='prehled'?'':'none';
+  document.getElementById('tab-kalendar').style.display = t==='kalendar'?'':'none';
+  if(t==='prehled'){renderPrehled();renderStats();}
+  if(t==='kalendar')renderKalendar();
+}
+
+// Počet schválených/čekajících v daném týdnu
+function getWeekKey(dateStr){
+  const d = new Date(dateStr);
+  const day = d.getDay()||7;
+  const mon = new Date(d); mon.setDate(d.getDate()-day+1);
+  return mon.toISOString().slice(0,10);
+}
+
+function countWeek(od, doDate, excludeId){
+  const days = [];
+  let cur = new Date(od);
+  const end = new Date(doDate);
+  while(cur <= end){days.push(cur.toISOString().slice(0,10)); cur.setDate(cur.getDate()+1);}
+  const weeks = [...new Set(days.map(getWeekKey))];
+  let maxCount = 0;
+  weeks.forEach(wk=>{
+    const people = new Set();
+    zadosti.filter(z=>z.stav!=='rejected' && z.id!==excludeId).forEach(z=>{
+      let c = new Date(z.od);
+      const e = new Date(z.do);
+      while(c<=e){
+        if(getWeekKey(c.toISOString().slice(0,10))===wk) people.add(z.zam);
+        c.setDate(c.getDate()+1);
+      }
+    });
+    if(people.size > maxCount) maxCount = people.size;
+  });
+  return maxCount;
+}
+
+document.getElementById('f-od').addEventListener('change', checkWarn);
+document.getElementById('f-do').addEventListener('change', checkWarn);
+document.getElementById('f-zam').addEventListener('change', checkWarn);
+
+function checkWarn(){
+  const od = document.getElementById('f-od').value;
+  const doo = document.getElementById('f-do').value;
+  const zam = document.getElementById('f-zam').value;
+  const warn = document.getElementById('warn-week');
+  if(!od||!doo||!zam){warn.classList.remove('show');return;}
+  // Simuluj přidání
+  const cnt = countWeekWithNew(od, doo, zam, null);
+  if(cnt >= 2){
+    document.getElementById('warn-text').textContent = `⚠️ V tomto týdnu už mají volno 2 zaměstnanci – překročení limitu! Šéf uvidí upozornění.`;
+    warn.classList.add('show');
+  } else {
+    warn.classList.remove('show');
+  }
+}
+
+function countWeekWithNew(od, doo, zam, excludeId){
+  const days = [];
+  let cur = new Date(od);
+  const end = new Date(doo);
+  while(cur<=end){days.push(cur.toISOString().slice(0,10));cur.setDate(cur.getDate()+1);}
+  const weeks = [...new Set(days.map(getWeekKey))];
+  let maxCount = 0;
+  weeks.forEach(wk=>{
+    const people = new Set();
+    zadosti.filter(z=>z.stav!=='rejected'&&z.id!==excludeId).forEach(z=>{
+      let c=new Date(z.od);const e=new Date(z.do);
+      while(c<=e){if(getWeekKey(c.toISOString().slice(0,10))===wk)people.add(z.zam);c.setDate(c.getDate()+1);}
+    });
+    people.add(zam);
+    if(people.size>maxCount)maxCount=people.size;
+  });
+  return maxCount;
+}
+
+function submitZadost(){
+  const zam = document.getElementById('f-zam').value;
+  const typ = document.getElementById('f-typ').value;
+  const od = document.getElementById('f-od').value;
+  const doo = document.getElementById('f-do').value;
+  const pozn = document.getElementById('f-pozn').value;
+
+  if(!zam||!typ||!od||!doo){alert('Vyplň všechna povinná pole!');return;}
+  if(od>doo){alert('Datum "od" musí být před "do"!');return;}
+
+  const cnt = countWeekWithNew(od,doo,zam,null);
+  const overLimit = cnt > 2;
+
+  const z = {
+    id: Date.now(),
+    zam, typ, od, do: doo, pozn,
+    stav: 'pending',
+    overLimit,
+    datum: new Date().toISOString()
+  };
+  zadosti.push(z);
+  save();
+  resetForm();
+  alert(`✅ Žádost odeslána!${overLimit?' ⚠️ Pozor – v tomto týdnu jsou již 2 lidé na volnu.':''}`);
+  showTab('prehled');
+}
+
+function resetForm(){
+  ['f-zam','f-typ','f-od','f-do','f-pozn'].forEach(id=>{document.getElementById(id).value='';});
+  document.getElementById('warn-week').classList.remove('show');
+}
+
+function formatDate(d){
+  if(!d)return '';
+  const [y,m,dd]=d.split('-');
+  return `${dd}.${m}.${y}`;
+}
+
+function renderPrehled(){
+  const filMes = document.getElementById('fil-mes').value;
+  const filZam = document.getElementById('fil-zam').value;
+  const filStav = document.getElementById('fil-stav').value;
+
+  let list = [...zadosti].reverse();
+  if(filMes) list = list.filter(z=>z.od.slice(0,7)===filMes||z.do.slice(0,7)===filMes);
+  if(filZam) list = list.filter(z=>z.zam===filZam);
+  if(filStav) list = list.filter(z=>z.stav===filStav);
+
+  const el = document.getElementById('prehled-list');
+  if(!list.length){el.innerHTML='<div class="empty-state">📭 Žádné žádosti</div>';return;}
+
+  // Seskup po stavu
+  const groups = {pending:'⏳ Čekající na schválení',approved:'✅ Schválené',rejected:'❌ Zamítnuté'};
+  let html='';
+  ['pending','approved','rejected'].forEach(stav=>{
+    const g = list.filter(z=>z.stav===stav);
+    if(!g.length)return;
+    html+=`<div class="section-divider">${groups[stav]} (${g.length})</div>`;
+    g.forEach(z=>{
+      const badgeCls = `badge-${z.stav}`;
+      const badgeTxt = z.stav==='pending'?'Čeká':z.stav==='approved'?'Schváleno':'Zamítnuto';
+      const warnHtml = z.overLimit?`<div class="week-warn">⚠️ Překročen limit 2 zaměstnanců/týden</div>`:'';
+      html+=`<div class="request-card ${z.stav}" data-id="${z.id}">
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="rc-name">${z.zam}</span>
+            <span class="rc-type">${z.typ}</span>
+            <span class="rc-dates">📅 ${formatDate(z.od)} – ${formatDate(z.do)}</span>
+            <span class="badge ${badgeCls}">${badgeTxt}</span>
+          </div>
+          ${z.pozn?`<div class="rc-note" style="margin-top:4px">💬 ${z.pozn}</div>`:''}
+          ${warnHtml}
+        </div>
+        <div class="rc-actions">
+          ${z.stav==='pending'?`
+            <button class="btn btn-success" onclick="schval(${z.id})">✓ Schválit</button>
+            <button class="btn btn-danger" onclick="zamitnout(${z.id})">✗ Zamítnout</button>
+          `:`<button class="btn btn-secondary" onclick="smazat(${z.id})">🗑 Smazat</button>`}
+        </div>
+      </div>`;
+    });
+  });
+  el.innerHTML=html;
+  renderStats();
+}
+
+function schval(id){
+  const z=zadosti.find(x=>x.id===id);
+  if(z){z.stav='approved';save();renderPrehled();}
+}
+function zamitnout(id){
+  const z=zadosti.find(x=>x.id===id);
+  if(z){z.stav='rejected';save();renderPrehled();}
+}
+function smazat(id){
+  if(!confirm('Opravdu smazat?'))return;
+  zadosti=zadosti.filter(x=>x.id!==id);
+  save();renderPrehled();
+}
+
+function renderStats(){
+  const total=zadosti.length;
+  const pending=zadosti.filter(z=>z.stav==='pending').length;
+  const approved=zadosti.filter(z=>z.stav==='approved').length;
+  const rejected=zadosti.filter(z=>z.stav==='rejected').length;
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="stat-val">${total}</div><div class="stat-lbl">Celkem žádostí</div></div>
+    <div class="stat"><div class="stat-val" style="color:#7B3F00">${pending}</div><div class="stat-lbl">Čeká na schválení</div></div>
+    <div class="stat"><div class="stat-val" style="color:#2E7D32">${approved}</div><div class="stat-lbl">Schváleno</div></div>
+    <div class="stat"><div class="stat-val" style="color:#C62828">${rejected}</div><div class="stat-lbl">Zamítnuto</div></div>
+  `;
+}
+
+// Naplň filtr měsíců
+function fillMesFilter(){
+  const sel=document.getElementById('fil-mes');
+  const months=new Set(zadosti.map(z=>z.od.slice(0,7)));
+  months.forEach(m=>{
+    const [y,mo]=m.split('-');
+    const o=document.createElement('option');
+    o.value=m;o.textContent=`${MESICE[+mo-1]} ${y}`;
+    sel.appendChild(o);
+  });
+}
+
+function kalMesic(d){
+  kalMes+=d;
+  if(kalMes<0){kalMes=11;kalRok--;}
+  if(kalMes>11){kalMes=0;kalRok++;}
+  renderKalendar();
+}
+
+function renderKalendar(){
+  document.getElementById('kal-title').textContent=`${MESICE[kalMes]} ${kalRok}`;
+  const grid=document.getElementById('kal-grid');
+  let html='';
+  DNY.forEach(d=>html+=`<div class="cal-day-hdr">${d}</div>`);
+
+  const first=new Date(kalRok,kalMes,1);
+  let startDay=first.getDay()||7; // Po=1
+  const days=new Date(kalRok,kalMes+1,0).getDate();
+  const today=new Date().toISOString().slice(0,10);
+
+  // Prázdné buňky před prvním dnem
+  for(let i=1;i<startDay;i++) html+=`<div class="cal-day other-month"></div>`;
+
+  for(let d=1;d<=days;d++){
+    const ds=`${kalRok}-${String(kalMes+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const wd=new Date(kalRok,kalMes,d).getDay();
+    const isWe=wd===0||wd===6;
+    const isToday=ds===today;
+    let cls='cal-day'+(isWe?' weekend':'')+(isToday?' today':'');
+
+    // Najdi žádosti pro tento den
+    const denZadosti=zadosti.filter(z=>z.od<=ds&&z.do>=ds&&z.stav!=='rejected');
+    let entries='';
+    denZadosti.forEach(z=>{
+      entries+=`<div class="cal-entry ${z.stav}" title="${z.zam} – ${z.typ}">${z.zam.slice(0,6)}</div>`;
+    });
+
+    // Varování překročení
+    const peopleInDay=new Set(zadosti.filter(z=>z.od<=ds&&z.do>=ds&&z.stav!=='rejected').map(z=>z.zam));
+    const warnDot=peopleInDay.size>=2?`<div style="position:absolute;top:3px;right:3px;width:6px;height:6px;background:#FFCA28;border-radius:50%"></div>`:'';
+
+    html+=`<div class="${cls}" style="position:relative"><div class="cal-day-num">${d}</div>${entries}${warnDot}</div>`;
+  }
+  grid.innerHTML=html;
+}
+
+// Init
+fillMesFilter();
+renderStats();
+</script>
+</body>
+</html>
